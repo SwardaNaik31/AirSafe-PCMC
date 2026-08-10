@@ -247,10 +247,7 @@ def live_aqi(
     longitude: float = 73.7997
 ):
 
-    # -----------------------------------------
-    # Open-Meteo Air Quality API
-    # -----------------------------------------
-
+    # Air Quality API
     air_url = (
         "https://air-quality-api.open-meteo.com/v1/air-quality"
         f"?latitude={latitude}"
@@ -260,11 +257,7 @@ def live_aqi(
         "&timezone=auto"
     )
 
-
-    # -----------------------------------------
-    # Open-Meteo Weather API
-    # -----------------------------------------
-
+    # Weather API
     weather_url = (
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={latitude}"
@@ -274,38 +267,25 @@ def live_aqi(
         "&timezone=auto"
     )
 
-
     try:
 
-        # Get air-quality data
         air_response = requests.get(
             air_url,
             timeout=15
         )
 
-        # Get weather data
         weather_response = requests.get(
             weather_url,
             timeout=15
         )
 
-
-        # Check responses
         air_response.raise_for_status()
         weather_response.raise_for_status()
 
-
-        # Convert to JSON
         air_data = air_response.json()
         weather_data = weather_response.json()
 
-
-        # -----------------------------------------
-        # Return combined response
-        # -----------------------------------------
-
         return {
-
             "location": {
                 "latitude": latitude,
                 "longitude": longitude
@@ -326,7 +306,6 @@ def live_aqi(
                 "Asia/Kolkata"
             )
         }
-
 
     except requests.exceptions.RequestException as e:
 
