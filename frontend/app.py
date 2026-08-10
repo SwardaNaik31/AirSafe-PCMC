@@ -10,7 +10,7 @@ API_URL = "https://airsafe-pcmc.onrender.com"
 
 
 # =========================================================
-# PAGE CONFIGURATION
+# PAGE CONFIG
 # =========================================================
 
 st.set_page_config(
@@ -37,11 +37,10 @@ st.write(
 
 
 # =========================================================
-# LOCATIONS
+# LOCATION
 # =========================================================
 
 locations = {
-
     "Pimpri-Chinchwad": {
         "latitude": 18.6298,
         "longitude": 73.7997
@@ -70,8 +69,16 @@ if "live_data" not in st.session_state:
     st.session_state.live_data = None
 
 
+if "prediction_result" not in st.session_state:
+    st.session_state.prediction_result = None
+
+
+if "activity_result" not in st.session_state:
+    st.session_state.activity_result = None
+
+
 # =========================================================
-# LIVE DATA
+# GET LIVE DATA
 # =========================================================
 
 st.divider()
@@ -92,7 +99,7 @@ if st.button(
                 "latitude": location["latitude"],
                 "longitude": location["longitude"]
             },
-            timeout=30
+            timeout=60
         )
 
         if response.status_code == 200:
@@ -102,15 +109,21 @@ if st.button(
             if "error" in result:
 
                 st.error(
-                    result["error"]
+                    f"API Error: {result['error']}"
                 )
+
+                st.session_state.live_data = None
 
             else:
 
                 st.session_state.live_data = result
 
+                # Clear old predictions when location/data changes
+                st.session_state.prediction_result = None
+                st.session_state.activity_result = None
+
                 st.success(
-                    "Live air-quality and weather data received!"
+                    "✅ Live air-quality and weather data received!"
                 )
 
         else:
@@ -135,53 +148,88 @@ if st.session_state.live_data:
 
     data = st.session_state.live_data
 
-    air_quality = data.get(
-        "air_quality",
-        {}
+
+    # -----------------------------------------------------
+    # CHECK RESPONSE STRUCTURE
+    # -----------------------------------------------------
+
+    if "air_quality" not in data:
+
+        st.error(
+            "Air-quality data was not found in the API response."
+        )
+
+        st.json(data)
+
+        st.stop()
+
+
+    if "weather" not in data:
+
+        st.error(
+            "Weather data was not found in the API response."
+        )
+
+        st.json(data)
+
+        st.stop()
+
+
+    # -----------------------------------------------------
+    # GET AIR QUALITY
+    # -----------------------------------------------------
+
+    air_quality = data["air_quality"]
+
+    pm25 = float(
+        air_quality["pm2_5"]
     )
 
-    weather = data.get(
-        "weather",
-        {}
+    pm10 = float(
+        air_quality["pm10"]
+    )
+
+    no2 = float(
+        air_quality["nitrogen_dioxide"]
+    )
+
+    o3 = float(
+        air_quality["ozone"]
+    )
+
+    co = float(
+        air_quality["carbon_monoxide"]
+    )
+
+    so2 = float(
+        air_quality["sulphur_dioxide"]
     )
 
 
     # -----------------------------------------------------
-    # AIR QUALITY
+    # GET WEATHER
     # -----------------------------------------------------
+
+    weather = data["weather"]
+
+    temperature = float(
+        weather["temperature_2m"]
+    )
+
+    humidity = float(
+        weather["relative_humidity_2m"]
+    )
+
+    wind_speed = float(
+        weather["wind_speed_10m"]
+    )
+
+
+    # =====================================================
+    # AIR QUALITY DISPLAY
+    # =====================================================
 
     st.subheader("🌫️ Current Air Quality")
-
-
-    pm25 = air_quality.get(
-        "pm2_5",
-        0
-    )
-
-    pm10 = air_quality.get(
-        "pm10",
-        0
-    )
-
-    no2 = air_quality.get(
-        "nitrogen_dioxide",
-        0
-    )
-
-    o3 = air_quality.get(
-        "ozone",
-        0
-    )
-
-    co = air_quality.get(
-        "carbon_monoxide",
-        0
-    )
-
-    so2 = air_quality.get(
-        "sulphur_dioxide",
-        0
-    )
 
 
     col1, col2, col3 = st.columns(3)
@@ -191,7 +239,7 @@ if st.session_state.live_data:
 
         st.metric(
             "PM2.5",
-            f"{pm25}"
+            f"{pm25:.2f}"
         )
 
 
@@ -199,7 +247,7 @@ if st.session_state.live_data:
 
         st.metric(
             "PM10",
-            f"{pm10}"
+            f"{pm10:.2f}"
         )
 
 
@@ -207,7 +255,7 @@ if st.session_state.live_data:
 
         st.metric(
             "NO₂",
-            f"{no2}"
+            f"{no2:.2f}"
         )
 
 
@@ -218,7 +266,7 @@ if st.session_state.live_data:
 
         st.metric(
             "O₃",
-            f"{o3}"
+            f"{o3:.2f}"
         )
 
 
@@ -226,7 +274,7 @@ if st.session_state.live_data:
 
         st.metric(
             "CO",
-            f"{co}"
+            f"{co:.2f}"
         )
 
 
@@ -234,31 +282,15 @@ if st.session_state.live_data:
 
         st.metric(
             "SO₂",
-            f"{so2}"
+            f"{so2:.2f}"
         )
 
 
-    # -----------------------------------------------------
-    # WEATHER
-    # -----------------------------------------------------
+    # =====================================================
+    # WEATHER DISPLAY
+    # =====================================================
 
     st.subheader("🌡️ Current Weather")
-
-
-    temperature = weather.get(
-        "temperature_2m",
-        0
-    )
-
-    humidity = weather.get(
-        "relative_humidity_2m",
-        0
-    )
-
-    wind_speed = weather.get(
-        "wind_speed_10m",
-        0
-    )
 
 
     col1, col2, col3 = st.columns(3)
@@ -268,7 +300,7 @@ if st.session_state.live_data:
 
         st.metric(
             "Temperature",
-            f"{temperature} °C"
+            f"{temperature:.1f} °C"
         )
 
 
@@ -276,7 +308,7 @@ if st.session_state.live_data:
 
         st.metric(
             "Humidity",
-            f"{humidity} %"
+            f"{humidity:.0f} %"
         )
 
 
@@ -284,22 +316,23 @@ if st.session_state.live_data:
 
         st.metric(
             "Wind Speed",
-            f"{wind_speed} km/h"
+            f"{wind_speed:.1f} km/h"
         )
 
 
-    # -----------------------------------------------------
-    # DATA TIME
-    # -----------------------------------------------------
+    # =====================================================
+    # LOCATION / TIMEZONE
+    # =====================================================
 
     timezone = data.get(
         "timezone",
-        "Unknown"
+        "Asia/Kolkata"
     )
 
+
     st.caption(
-        f"Location: {location_name} | "
-        f"Timezone: {timezone}"
+        f"📍 Location: {location_name} | "
+        f"🌐 Timezone: {timezone}"
     )
 
 
@@ -313,10 +346,14 @@ if st.session_state.live_data:
 
 
     st.write(
-        "The following live values will be sent "
-        "to the machine-learning model:"
+        "The live environmental values will be sent "
+        "to the machine-learning model."
     )
 
+
+    # -----------------------------------------------------
+    # VALUES USED FOR MODEL
+    # -----------------------------------------------------
 
     col1, col2, col3, col4, col5 = st.columns(5)
 
@@ -325,7 +362,7 @@ if st.session_state.live_data:
 
         st.metric(
             "PM2.5",
-            round(float(pm25), 2)
+            f"{pm25:.2f}"
         )
 
 
@@ -333,7 +370,7 @@ if st.session_state.live_data:
 
         st.metric(
             "PM10",
-            round(float(pm10), 2)
+            f"{pm10:.2f}"
         )
 
 
@@ -341,7 +378,7 @@ if st.session_state.live_data:
 
         st.metric(
             "NO₂",
-            round(float(no2), 2)
+            f"{no2:.2f}"
         )
 
 
@@ -349,7 +386,7 @@ if st.session_state.live_data:
 
         st.metric(
             "O₃",
-            round(float(o3), 2)
+            f"{o3:.2f}"
         )
 
 
@@ -357,12 +394,12 @@ if st.session_state.live_data:
 
         st.metric(
             "CO",
-            round(float(co), 2)
+            f"{co:.2f}"
         )
 
 
     # -----------------------------------------------------
-    # PREDICT
+    # PREDICT BUTTON
     # -----------------------------------------------------
 
     if st.button(
@@ -372,27 +409,21 @@ if st.session_state.live_data:
 
         prediction_payload = {
 
-            "pm25": float(pm25),
+            "pm25": pm25,
 
-            "pm10": float(pm10),
+            "pm10": pm10,
 
-            "no2": float(no2),
+            "no2": no2,
 
-            "o3": float(o3),
+            "o3": o3,
 
-            "co": float(co),
+            "co": co,
 
-            "temperature": float(
-                temperature
-            ),
+            "temperature": temperature,
 
-            "humidity": float(
-                humidity
-            ),
+            "humidity": humidity,
 
-            "wind_speed": float(
-                wind_speed
-            )
+            "wind_speed": wind_speed
         }
 
 
@@ -401,7 +432,7 @@ if st.session_state.live_data:
             response = requests.post(
                 f"{API_URL}/predict",
                 json=prediction_payload,
-                timeout=30
+                timeout=60
             )
 
 
@@ -409,85 +440,15 @@ if st.session_state.live_data:
 
                 result = response.json()
 
+                st.session_state.prediction_result = result
 
-                st.divider()
-
-                st.subheader(
-                    "📊 Prediction Result"
-                )
-
-
-                category = result.get(
-                    "category",
-                    "Unknown"
-                )
-
-                confidence = result.get(
-                    "confidence",
-                    0
-                )
-
-                advice = result.get(
-                    "advice",
-                    ""
-                )
-
-
-                col1, col2 = st.columns(2)
-
-
-                with col1:
-
-                    st.metric(
-                        "Risk Category",
-                        category
-                    )
-
-
-                with col2:
-
-                    st.metric(
-                        "Confidence",
-                        f"{confidence}%"
-                    )
-
-
-                if category == "Good":
-
-                    st.success(
-                        f"🟢 {advice}"
-                    )
-
-                elif category == "Moderate":
-
-                    st.warning(
-                        f"🟡 {advice}"
-                    )
-
-                elif category == "Poor":
-
-                    st.error(
-                        f"🟠 {advice}"
-                    )
-
-                elif category == "Very Poor":
-
-                    st.error(
-                        f"🔴 {advice}"
-                    )
-
-                else:
-
-                    st.info(
-                        advice
-                    )
-
+                # Clear old activity recommendation
+                st.session_state.activity_result = None
 
             else:
 
                 st.error(
-                    f"Prediction failed: "
-                    f"{response.text}"
+                    f"Prediction failed: {response.text}"
                 )
 
 
@@ -498,8 +459,72 @@ if st.session_state.live_data:
             )
 
 
+    # -----------------------------------------------------
+    # DISPLAY PREDICTION
+    # -----------------------------------------------------
+
+    if st.session_state.prediction_result:
+
+        result = st.session_state.prediction_result
+
+        category = result["category"]
+
+        confidence = result["confidence"]
+
+        advice = result["advice"]
+
+
+        st.subheader(
+            "📊 Prediction Result"
+        )
+
+
+        col1, col2 = st.columns(2)
+
+
+        with col1:
+
+            st.metric(
+                "Risk Category",
+                category
+            )
+
+
+        with col2:
+
+            st.metric(
+                "Confidence",
+                f"{confidence}%"
+            )
+
+
+        if category == "Good":
+
+            st.success(
+                f"🟢 {advice}"
+            )
+
+        elif category == "Moderate":
+
+            st.warning(
+                f"🟡 {advice}"
+            )
+
+        elif category == "Poor":
+
+            st.error(
+                f"🟠 {advice}"
+            )
+
+        else:
+
+            st.error(
+                f"🔴 {advice}"
+            )
+
+
     # =====================================================
-    # ACTIVITY ADVISOR
+    # OUTDOOR ACTIVITY ADVISOR
     # =====================================================
 
     st.divider()
@@ -510,8 +535,8 @@ if st.session_state.live_data:
 
 
     st.write(
-        "Get an activity recommendation based "
-        "on the current air-quality conditions."
+        "Get a recommendation based on the current "
+        "air-quality conditions."
     )
 
 
@@ -533,27 +558,21 @@ if st.session_state.live_data:
 
         activity_payload = {
 
-            "pm25": float(pm25),
+            "pm25": pm25,
 
-            "pm10": float(pm10),
+            "pm10": pm10,
 
-            "no2": float(no2),
+            "no2": no2,
 
-            "o3": float(o3),
+            "o3": o3,
 
-            "co": float(co),
+            "co": co,
 
-            "temperature": float(
-                temperature
-            ),
+            "temperature": temperature,
 
-            "humidity": float(
-                humidity
-            ),
+            "humidity": humidity,
 
-            "wind_speed": float(
-                wind_speed
-            ),
+            "wind_speed": wind_speed,
 
             "activity": activity
         }
@@ -564,7 +583,7 @@ if st.session_state.live_data:
             response = requests.post(
                 f"{API_URL}/activity-advice",
                 json=activity_payload,
-                timeout=30
+                timeout=60
             )
 
 
@@ -572,75 +591,7 @@ if st.session_state.live_data:
 
                 result = response.json()
 
-
-                if "error" in result:
-
-                    st.error(
-                        result["error"]
-                    )
-
-                else:
-
-                    st.divider()
-
-                    st.subheader(
-                        "🏃 Activity Recommendation"
-                    )
-
-
-                    result_activity = result.get(
-                        "activity",
-                        activity
-                    )
-
-                    result_category = result.get(
-                        "category",
-                        "Unknown"
-                    )
-
-                    recommendation = result.get(
-                        "recommendation",
-                        ""
-                    )
-
-
-                    col1, col2 = st.columns(2)
-
-
-                    with col1:
-
-                        st.metric(
-                            "Activity",
-                            result_activity
-                        )
-
-
-                    with col2:
-
-                        st.metric(
-                            "Air Quality",
-                            result_category
-                        )
-
-
-                    if result_category == "Good":
-
-                        st.success(
-                            f"🟢 {recommendation}"
-                        )
-
-                    elif result_category == "Moderate":
-
-                        st.warning(
-                            f"🟡 {recommendation}"
-                        )
-
-                    else:
-
-                        st.error(
-                            f"🔴 {recommendation}"
-                        )
-
+                st.session_state.activity_result = result
 
             else:
 
@@ -657,15 +608,82 @@ if st.session_state.live_data:
             )
 
 
+    # -----------------------------------------------------
+    # DISPLAY ACTIVITY RESULT
+    # -----------------------------------------------------
+
+    if st.session_state.activity_result:
+
+        result = st.session_state.activity_result
+
+
+        if "error" in result:
+
+            st.error(
+                result["error"]
+            )
+
+        else:
+
+            st.subheader(
+                "🏃 Activity Recommendation"
+            )
+
+
+            result_activity = result["activity"]
+
+            result_category = result["category"]
+
+            recommendation = result["recommendation"]
+
+
+            col1, col2 = st.columns(2)
+
+
+            with col1:
+
+                st.metric(
+                    "Activity",
+                    result_activity
+                )
+
+
+            with col2:
+
+                st.metric(
+                    "Air Quality",
+                    result_category
+                )
+
+
+            if result_category == "Good":
+
+                st.success(
+                    f"🟢 {recommendation}"
+                )
+
+            elif result_category == "Moderate":
+
+                st.warning(
+                    f"🟡 {recommendation}"
+                )
+
+            else:
+
+                st.error(
+                    f"🔴 {recommendation}"
+                )
+
+
 # =========================================================
-# NO DATA MESSAGE
+# NO LIVE DATA
 # =========================================================
 
 else:
 
     st.info(
         "👆 Select a location and click "
-        "'Get Live Data' to begin."
+        "'🔄 Get Live Data' to start."
     )
 
 
