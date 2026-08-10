@@ -7,7 +7,7 @@ import requests
 # =========================================================
 
 # For LOCAL testing
-API_URL = "http://127.0.0.1:8000"
+API_URL = "https://airsafe-pcmc.onrender.com"
 
 # Later, after Render deployment, change to:
 # API_URL = "https://your-render-url.onrender.com"
