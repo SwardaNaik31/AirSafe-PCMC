@@ -247,10 +247,6 @@ def live_aqi(
     longitude: float = 73.7997
 ):
 
-    # -----------------------------
-    # Air Quality API
-    # -----------------------------
-
     air_url = (
         "https://air-quality-api.open-meteo.com/v1/air-quality"
         f"?latitude={latitude}"
@@ -259,10 +255,6 @@ def live_aqi(
         "nitrogen_dioxide,sulphur_dioxide,ozone"
         "&timezone=auto"
     )
-
-    # -----------------------------
-    # Weather API
-    # -----------------------------
 
     weather_url = (
         "https://api.open-meteo.com/v1/forecast"
@@ -277,32 +269,21 @@ def live_aqi(
 
         air_response = requests.get(
             air_url,
-            timeout=10
+            timeout=15
         )
 
         weather_response = requests.get(
             weather_url,
-            timeout=10
+            timeout=15
         )
 
-        if air_response.status_code != 200:
-
-            return {
-                "error": "Unable to fetch air-quality data"
-            }
-
-        if weather_response.status_code != 200:
-
-            return {
-                "error": "Unable to fetch weather data"
-            }
+        air_response.raise_for_status()
+        weather_response.raise_for_status()
 
         air_data = air_response.json()
-
         weather_data = weather_response.json()
 
         return {
-
             "location": {
                 "latitude": latitude,
                 "longitude": longitude
@@ -319,12 +300,13 @@ def live_aqi(
             ),
 
             "timezone": air_data.get(
-                "timezone"
+                "timezone",
+                "Asia/Kolkata"
             )
         }
 
     except requests.exceptions.RequestException as e:
 
         return {
-            "error": f"API request failed: {str(e)}"
+            "error": str(e)
         }
