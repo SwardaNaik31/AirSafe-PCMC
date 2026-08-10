@@ -247,45 +247,84 @@ def live_aqi(
     longitude: float = 73.7997
 ):
 
-    url = (
+    # -----------------------------
+    # Air Quality API
+    # -----------------------------
+
+    air_url = (
         "https://air-quality-api.open-meteo.com/v1/air-quality"
         f"?latitude={latitude}"
         f"&longitude={longitude}"
         "&current=pm10,pm2_5,carbon_monoxide,"
         "nitrogen_dioxide,sulphur_dioxide,ozone"
-        "&hourly=pm10,pm2_5,carbon_monoxide,"
-        "nitrogen_dioxide,sulphur_dioxide,ozone"
         "&timezone=auto"
     )
 
-    # Call Open-Meteo API
-    response = requests.get(
-        url,
-        timeout=10
+    # -----------------------------
+    # Weather API
+    # -----------------------------
+
+    weather_url = (
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={latitude}"
+        f"&longitude={longitude}"
+        "&current=temperature_2m,relative_humidity_2m,"
+        "wind_speed_10m"
+        "&timezone=auto"
     )
 
-    # Check response
-    if response.status_code != 200:
+    try:
+
+        air_response = requests.get(
+            air_url,
+            timeout=10
+        )
+
+        weather_response = requests.get(
+            weather_url,
+            timeout=10
+        )
+
+        if air_response.status_code != 200:
+
+            return {
+                "error": "Unable to fetch air-quality data"
+            }
+
+        if weather_response.status_code != 200:
+
+            return {
+                "error": "Unable to fetch weather data"
+            }
+
+        air_data = air_response.json()
+
+        weather_data = weather_response.json()
 
         return {
-            "error": "Unable to fetch air quality data"
+
+            "location": {
+                "latitude": latitude,
+                "longitude": longitude
+            },
+
+            "air_quality": air_data.get(
+                "current",
+                {}
+            ),
+
+            "weather": weather_data.get(
+                "current",
+                {}
+            ),
+
+            "timezone": air_data.get(
+                "timezone"
+            )
         }
 
-    # Convert response to JSON
-    data = response.json()
+    except requests.exceptions.RequestException as e:
 
-    return {
-        "location": {
-            "latitude": latitude,
-            "longitude": longitude
-        },
-
-        "current": data.get(
-            "current",
-            {}
-        ),
-
-        "timezone": data.get(
-            "timezone"
-        )
-    }
+        return {
+            "error": f"API request failed: {str(e)}"
+        }
