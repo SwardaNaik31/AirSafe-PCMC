@@ -40,7 +40,12 @@ st.write(
 # LOCATION
 # =========================================================
 
+# =========================================================
+# LOCATIONS
+# =========================================================
+
 locations = {
+
     "Pimpri-Chinchwad": {
         "latitude": 18.6298,
         "longitude": 73.7997
@@ -49,6 +54,61 @@ locations = {
     "Pune": {
         "latitude": 18.5204,
         "longitude": 73.8567
+    },
+
+    "Kolhapur": {
+        "latitude": 16.7050,
+        "longitude": 74.2433
+    },
+
+    "Mumbai": {
+        "latitude": 19.0760,
+        "longitude": 72.8777
+    },
+
+    "Nashik": {
+        "latitude": 19.9975,
+        "longitude": 73.7898
+    },
+
+    "Nagpur": {
+        "latitude": 21.1458,
+        "longitude": 79.0882
+    },
+
+    "Aurangabad": {
+        "latitude": 19.8762,
+        "longitude": 75.3433
+    },
+
+    "Sangli": {
+        "latitude": 16.8524,
+        "longitude": 74.5815
+    },
+
+    "Satara": {
+        "latitude": 17.6805,
+        "longitude": 74.0183
+    },
+
+    "Solapur": {
+        "latitude": 17.6599,
+        "longitude": 75.9064
+    },
+
+    "Thane": {
+        "latitude": 19.2183,
+        "longitude": 72.9781
+    },
+
+    "Navi Mumbai": {
+        "latitude": 19.0330,
+        "longitude": 73.0297
+    },
+
+    "Ahmednagar": {
+        "latitude": 19.0948,
+        "longitude": 74.7480
     }
 }
 
